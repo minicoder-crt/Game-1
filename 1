@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Click Game</title>
+  <style>
+    body {
+      text-align: center;
+      font-family: Arial;
+    }
+    #gameArea {
+      width: 300px;
+      height: 300px;
+      border: 2px solid black;
+      margin: 20px auto;
+      position: relative;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    #box {
+      width: 50px;
+      height: 50px;
+      background: red;
+      position: absolute;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      transform-origin: center;
+    }
+    .pop {
+      transform: scale(1.3);
+    }
+    #gameOver {
+      display: none;
+      font-size: 20px;
+      color: red;
+    }
+    button {
+      margin: 5px;
+      padding: 5px 10px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Score: <span id="score">0</span></h2>
+<h3>High Score: <span id="highScore">0</span></h3>
+<h3>Time: <span id="time">30</span>s</h3>
+
+<label>Difficulty: </label>
+<select id="difficulty">
+  <option value="1000">Easy</option>
+  <option value="700">Medium</option>
+  <option value="400">Hard</option>
+</select>
+
+<br>
+
+<button onclick="toggleMusic()">🔊 Music</button>
+
+<div id="gameArea">
+  <div id="box"></div>
+</div>
+
+<div id="gameOver">Game Over!</div>
+
+<!-- Sounds -->
+<audio id="clickSound" src="https://www.soundjay.com/buttons/sounds/button-09.mp3"></audio>
+<audio id="bgMusic" loop>
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+  const box = document.getElementById("box");
+  const scoreDisplay = document.getElementById("score");
+  const highScoreDisplay = document.getElementById("highScore");
+  const timeDisplay = document.getElementById("time");
+  const gameOverText = document.getElementById("gameOver");
+  const clickSound = document.getElementById("clickSound");
+  const difficultySelect = document.getElementById("difficulty");
+  const bgMusic = document.getElementById("bgMusic");
+
+  let score = 0;
+  let timeLeft = 30;
+  let gameRunning = true;
+  let moveInterval;
+  let musicPlaying = false;
+
+  let highScore = localStorage.getItem("highScore") || 0;
+  highScoreDisplay.textContent = highScore;
+
+  function moveBox() {
+    if (!gameRunning) return;
+    const x = Math.random() * 250;
+    const y = Math.random() * 250;
+    box.style.left = x + "px";
+    box.style.top = y + "px";
+  }
+
+  function startMovement() {
+    clearInterval(moveInterval);
+    const speed = parseInt(difficultySelect.value);
+    moveInterval = setInterval(moveBox, speed);
+  }
+
+  function handleClick() {
+    if (!gameRunning) return;
+
+    score++;
+    scoreDisplay.textContent = score;
+
+    clickSound.currentTime = 0;
+    clickSound.play();
+
+    // Start music on first interaction (mobile support)
+    if (!musicPlaying) {
+      bgMusic.play();
+      musicPlaying = true;
+    }
+
+    // Animation
+    box.classList.add("pop");
+    setTimeout(() => box.classList.remove("pop"), 150);
+
+    moveBox();
+  }
+
+  function toggleMusic() {
+    if (musicPlaying) {
+      bgMusic.pause();
+    } else {
+      bgMusic.play();
+    }
+    musicPlaying = !musicPlaying;
+  }
+
+  box.addEventListener("click", handleClick);
+
+  box.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    handleClick();
+  });
+
+  const timer = setInterval(() => {
+    if (timeLeft > 0) {
+      timeLeft--;
+      timeDisplay.textContent = timeLeft;
+    } else {
+      gameRunning = false;
+      clearInterval(timer);
+      clearInterval(moveInterval);
+      box.style.display = "none";
+      gameOverText.style.display = "block";
+
+      if (score > highScore) {
+        localStorage.setItem("highScore", score);
+        highScoreDisplay.textContent = score;
+      }
+    }
+  }, 1000);
+
+  difficultySelect.addEventListener("change", startMovement);
+
+  startMovement();
+  moveBox();
+</script>
+
+</body>
+</html> 
